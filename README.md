@@ -134,6 +134,17 @@ LICENSE  NOTICE.md  LICENSES/  licensing and third-party notices
    instead. Do not use both methods at once.)
 4. Pick *Tools → Board → dsPIC33CK Nano (dsPIC33CK256MC005)*, then open
    *File → Examples → dsPIC33CK_Nano → Lab01_Blink* and upload it over a PICkit on J4.
+5. **Upload over J5 (no PICkit).** Once the bootloader is burned (*Tools → Burn Bootloader*
+   with a PICkit on J4, one time only), sketches can be uploaded through a 3.3 V USB-serial
+   adapter on **J5**: adapter RX → J5-2, adapter TX → J5-3, GND → J5-4.
+   In *Tools*, set **Bootloader: Serial over J5 (UART 115200)**,
+   **Programmer: Serial Bootloader (UART)** and the adapter's **Port**, then click Upload.
+
+<p align="center">
+  <img src="docs/images/fw_upload_ide_settings.png" width="62%" alt="Arduino IDE Tools menu: Board dsPIC33CK Nano (dsPIC33CK256MC005), Port COM9, Bootloader Serial over J5 (UART 115200), Clock 100 MIPS, Programmer Serial Bootloader (UART)">
+  <img src="docs/images/fw_upload_j5_wiring.jpg" width="33%" alt="dsPIC33CK Nano connected to a USB-serial adapter through the J5 UART header">
+</p>
+<p align="center"><sub>Left: Arduino IDE settings for serial upload. Right: the board on a USB-serial adapter through J5.</sub></p>
 
 More detail: [`arduino/README.md`](arduino/README.md) and the [lab manual](https://microchipthailand.github.io/dspic33ck-nano/arduino/dsPIC33CK_Nano_Labs.html).
 
