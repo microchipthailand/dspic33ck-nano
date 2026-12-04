@@ -4,6 +4,15 @@ An open-hardware breadboard board for the Microchip **dsPIC33CK256MC005**
 (100 MIPS dsPIC DSC), with an **Arduino-compatible core** and a **38-lab course**
 (30 main labs + 8 peripheral labs), in English and Thai.
 
+<p align="center">
+  <img src="docs/images/board_photo_top.jpg" width="80%" alt="dsPIC33CK Nano prototype, top view: dsPIC33CK256MC005 in the middle, USB-C on the left, RESET and USER buttons, ICSP and UART headers on the right">
+</p>
+<p align="center">
+  <img src="docs/images/board_photo_angle_right.jpg" width="49%" alt="dsPIC33CK Nano prototype seen from the USB-C end">
+  <img src="docs/images/board_photo_angle_left.jpg" width="49%" alt="dsPIC33CK Nano prototype seen from the header end, with the ICSP and UART pins">
+</p>
+<p align="center"><sub>The first rev A prototype, built and tested with the labs.</sub></p>
+
 ## 📘 Lab manuals
 
 **Start here → [microchipthailand.github.io/dspic33ck-nano](https://microchipthailand.github.io/dspic33ck-nano/)**: all manuals on one page.
