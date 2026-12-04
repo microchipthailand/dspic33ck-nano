@@ -23,7 +23,14 @@ An open-hardware breadboard board for the Microchip **dsPIC33CK256MC005**
 | **Main labs 01-30**: Basics, Advanced, Application | [**Open the lab manual**](https://microchipthailand.github.io/dspic33ck-nano/arduino/dsPIC33CK_Nano_Labs.html) | [**เปิดคู่มือภาษาไทย**](https://microchipthailand.github.io/dspic33ck-nano/arduino/dsPIC33CK_Nano_Labs_TH.html) |
 | **Board pinout**: every pin and Arduino function | [Pinout page](https://microchipthailand.github.io/dspic33ck-nano/arduino/dsPIC33CK_Nano_Pinout.html) | |
 
-### 🆕 New in v1.0.2: peripheral labs 31-38
+### 🆕 New in v1.0.3: tested on the first prototype board
+
+- Lab 12 (UART interrupts): 64-byte ring buffers, as tested on the board.
+- Lab 13 (software serial): fixed a stop bit that was too short when bytes were sent back to back.
+- Schematic: wider dsPIC33CK256MC005 symbol, no overlapping text.
+- Photos of the board, and how to upload over J5 (see Quick start).
+
+### New in v1.0.2: peripheral labs 31-38
 
 | Lab | Topic | What you build |
 |---|---|---|
