@@ -112,9 +112,12 @@ void softSerialWrite(uint8_t c)
 {
     while (ssTxBits) { }                 /* wait for the previous frame */
     noInterrupts();
-    ssTxFrame = (uint16_t)((uint16_t)c << 1) | 0x200;   /* start 0, 8 data, stop 1 */
+    /* start 0, 8 data, stop 1, plus one extra 1: ssTxBits reaches 0 when the
+     * LAST bit STARTS, so without the extra bit the next start bit would cut
+     * the stop bit to 1/3 bit when bytes are sent back to back. */
+    ssTxFrame = (uint16_t)((uint16_t)c << 1) | 0x600;
     ssTxTick = 2;                        /* first bit goes out on the next tick */
-    ssTxBits = 10;
+    ssTxBits = 11;
     interrupts();
 }
 
@@ -128,7 +131,10 @@ int softSerialRead(void)
     return c;
 }
 
-void softSerialPrint(const char *s) { while (*s) softSerialWrite((uint8_t)*s++); }
+void softSerialPrint(const char *s)
+{
+    while (*s) { softSerialWrite((uint8_t)*s++); delay(2); }
+}
 
 /* ---------------- demo: bridge ---------------- */
 void setup()

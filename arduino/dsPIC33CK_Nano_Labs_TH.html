@@ -1819,7 +1819,7 @@ void NanoTimer::setPeriod(unsigned long periodUs)
   <li><b>วนกลับ (loopback):</b> ต่อสายจัมเปอร์จาก J2-14 ไป J2-20 อัปโหลด <b>Lab12_UARTInterrupt</b> แล้วเปิด Serial Monitor ที่ 115200 <i>อ่าน:</i> บรรทัดหัวเรื่องสองบรรทัด ตามด้วย <code>u3 rx: Hello from UART3</code> <i>เหตุผล:</i> <code>setup()</code> ส่งข้อความทักทายออกทาง UART3 (RC0) จัมเปอร์นำกลับเข้า RC1 ทันที อินเทอร์รัปต์ RX เก็บข้อมูลไว้ และ <code>loop()</code> พิมพ์ออกมาพร้อมคำนำหน้า <code>u3 rx:</code></li>
   <li>พิมพ์ข้อความแล้วกด Enter <i>อ่าน:</i> <code>u3 rx: </code> ตามด้วยข้อความของคุณ <i>สังเกต:</i> LED USER กะพริบแวบหนึ่ง <i>เหตุผล:</i> ทุกตัวอักษรจาก Serial Monitor ที่ไม่ใช่ <code>!</code> หรือ <code>#</code> จะถูกส่งออกทาง UART3 ด้วย <code>u3Putc()</code> LED จะติดทุกครั้งที่ได้รับไบต์ และดับอีกครั้งด้วยตัวจับเวลา 200 ms ใน <code>loop()</code></li>
   <li>ดึงจัมเปอร์ออกแล้วพิมพ์อีกครั้ง <i>อ่าน:</i> ไม่มีข้อมูลกลับมา แล้วเสียบจัมเปอร์กลับ <i>เหตุผล:</i> ไม่มีการวนกลับภายในชิป ไบต์ข้อมูลเดินทางผ่านสายจริง RC1 มีตัวต้านทานพูลอัป (pull-up) สายที่เปิดลอยจึงอยู่ในสถานะว่าง (HIGH) และไม่เกิดข้อมูลขยะ</li>
-  <li>ส่ง <code>!</code> เพื่อทดสอบความเร็ว <i>อ่าน:</i> ตัวอักษร 16 บรรทัด (การทดสอบแบบ blocking) บรรทัดผลลัพธ์ แล้วตามด้วยบรรทัด <code>u3 rx:</code> ที่เป็นตัวอักษร (การทดสอบแบบอินเทอร์รัปต์ที่วนกลับผ่านจัมเปอร์) มีเพียงประมาณครึ่งหนึ่งของ 256 ไบต์ที่กลับมา เพราะระหว่างการทดสอบไม่มีใครนำข้อมูลออกจาก <code>rxBuf</code> ซึ่งเก็บได้ 127 ไบต์ ส่วนที่เหลือจึงถูกนับเป็น <code>dropped</code> (ส่ง <code>#</code> เพื่อดู) การใช้ <code>Serial.print</code> แบบ blocking ส่ง 1&nbsp;kB ใช้เวลา CPU ประมาณ 90&nbsp;ms ส่วนการใส่ 256&nbsp;B ลงคิวของไดรเวอร์แบบอินเทอร์รัปต์ใช้เวลาเพียงไม่กี่ไมโครวินาที ในขณะที่บนสายยังต้องใช้เวลาประมาณ 22&nbsp;ms</li>
+  <li>ส่ง <code>!</code> เพื่อทดสอบความเร็ว <i>อ่าน:</i> ตัวอักษร 16 บรรทัด (การทดสอบแบบ blocking) บรรทัดผลลัพธ์ แล้วตามด้วยบรรทัด <code>u3 rx:</code> ที่เป็นตัวอักษร (การทดสอบแบบอินเทอร์รัปต์ที่วนกลับผ่านจัมเปอร์) กลับมา 63 จาก 64 ไบต์ เพราะระหว่างการทดสอบไม่มีใครนำข้อมูลออกจาก <code>rxBuf</code> ซึ่งเก็บได้ 63 ไบต์ ไบต์สุดท้ายจึงถูกนับเป็น <code>dropped</code> (ส่ง <code>#</code> เพื่อดู) การใช้ <code>Serial.print</code> แบบ blocking ส่ง 1&nbsp;kB ใช้เวลา CPU ประมาณ 90&nbsp;ms ส่วนการใส่ 64&nbsp;B ลงคิวของไดรเวอร์แบบอินเทอร์รัปต์ใช้เวลาเพียงไม่กี่ไมโครวินาที ในขณะที่บนสายยังต้องใช้เวลาประมาณ 5.6&nbsp;ms</li>
   <li>ส่ง <code>#</code> เพื่อดูสถิติ: จำนวนไบต์ จำนวนครั้งที่เรียก ISR ข้อผิดพลาด framing/overrun และเส้นทาง TX ที่ใช้อยู่ <i>อ่าน:</i> บนบอร์ดควรเห็น <code># TX path: interrupt driven</code> และ <code>txPolled=0</code> <i>เหตุผล:</i> <code>txISR</code> นับจำนวนอินเทอร์รัปต์ TX ส่วน <code>txPolled</code> นับจำนวนครั้งที่กลไกสำรอง (safety net) ต้องส่งข้อมูลด้วยการวนตรวจสถานะ (polling)</li>
   <li><b>เทอร์มินัลที่สอง:</b> ถอดจัมเปอร์ออก ต่อตัวแปลงตัวที่ 2: RX ของมัน &rarr; J2-14, TX ของมัน &rarr; J2-20 และ GND เปิดเทอร์มินัลที่ 115200 baud ตอนนี้เทอร์มินัลทั้งสองคุยกันผ่านบอร์ด <i>อ่าน:</i> ข้อความที่พิมพ์ในเทอร์มินัลที่ 2 จะแสดงใน Serial Monitor ต่อจาก <code>u3 rx:</code> และข้อความที่พิมพ์ใน Serial Monitor จะแสดงในเทอร์มินัลที่ 2</li>
   <li>ตั้งเทอร์มินัลที่ 2 เป็นอัตราบอดที่ผิด (เช่น 57600) แล้วพิมพ์ จากนั้นส่ง <code>#</code> ใน Serial Monitor <i>อ่าน:</i> ตัวอักษรผิดเพี้ยน และค่า <code>framing=</code> เพิ่มขึ้น <i>เหตุผล:</i> เมื่อความเร็วผิด ตัวรับจะพบค่า 0 ในตำแหน่งที่ควรเป็นบิตหยุด (1) ซึ่งคือ framing error</li>
@@ -1831,17 +1831,17 @@ u3 rx: Hello from UART3
 ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJ
 ...                                   (16 lines from the blocking test)
 # 1024 B blocking Serial : 89012 us of CPU time
-# 256 B  UART3 + IRQ     : 160 us of CPU time, 22300 us on the wire
+# 64 B   UART3 + IRQ     : 40 us of CPU time, 5600 us on the wire
 # with IRQs the CPU is free while the bytes go out
 u3 rx: ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJ
-...                                   (about 127 bytes come back; the rest is dropped)
+...                                   (63 bytes come back; the last one is dropped)
 # rx=37 tx=37 rxISR=5 txISR=4 dropped=0 framing=0 overrun=0 txPolled=0
 # TX path: interrupt driven</pre>
 <p>บรรทัด <code>#</code> แสดงผลจากการรันที่ไม่มีการทดสอบ <code>!</code> (หลังทดสอบแล้ว <code>dropped</code> จะไม่เป็น 0 อีก) นี่คือสิ่งที่บอร์ดควรรายงาน ในตัวจำลองอินเทอร์รัปต์ TX ไม่เกิดขึ้นเลย จึงรายงานเป็น <code>POLLED fallback</code> (ดูหมายเหตุท้ายการทดลอง) ตัวเลขของคุณขึ้นอยู่กับสิ่งที่พิมพ์</p>
 
 <h3>อธิบายการทำงานของโค้ด</h3>
-<div class="diagram">u3Putc() --&gt; txBuf[256] --(TX ISR: "FIFO has room")--&gt; U3TXREG FIFO --&gt; pin RC0
-pin RC1 --&gt; RX FIFO --(RX ISR: "&gt;= 1 byte")--&gt; rxBuf[128] --&gt; u3Read() in loop()
+<div class="diagram">u3Putc() --&gt; txBuf[64] --(TX ISR: "FIFO has room")--&gt; U3TXREG FIFO --&gt; pin RC0
+pin RC1 --&gt; RX FIFO --(RX ISR: "&gt;= 1 byte")--&gt; rxBuf[64] --&gt; u3Read() in loop()
                      \--(error ISR)--&gt; framingErr / overrunErr, clear OERR</div>
 
 <p><b>1. การตั้งค่า: u3Begin()</b></p>
@@ -1910,9 +1910,9 @@ extern "C" void __attribute__((interrupt, no_auto_psv)) _U3TXInterrupt(void)
     unsigned long tBlock = micros() - t0;
     ...
     t0 = micros();
-    for (int k = 0; k &lt; 4; k++) u3Print(line);   /* 256 B = fits in txBuf */
+    u3Print(line);                               /* 64 B = 63 fit in txBuf + the FIFO takes some at once */
     unsigned long tIrq = micros() - t0;</pre>
-<p>ลูปแรกวัดว่า <code>Serial.print()</code> ยึด CPU ไว้นานเท่าใดสำหรับ 16 &times; 64 = 1024 ไบต์ ลูปที่สองวัดเฉพาะเวลาที่ใช้คัดลอก 256 ไบต์ลงใน <code>txBuf</code> (บัฟเฟอร์มี 256 ช่อง จึงใส่ได้โดยไม่ต้องรอ) จากนั้นรอจนสายว่าง (<code>TRMT</code>, &ldquo;transmit shift register empty&rdquo;) เพื่อรายงานเวลาบนสาย: 256 &times; 10 บิต / 115200 &asymp; 22 ms</p>
+<p>ลูปแรกวัดว่า <code>Serial.print()</code> ยึด CPU ไว้นานเท่าใดสำหรับ 16 &times; 64 = 1024 ไบต์ ลูปที่สองวัดเฉพาะเวลาที่ใช้คัดลอก 64 ไบต์ลงใน <code>txBuf</code> (บัฟเฟอร์เก็บได้ 63 ไบต์ และ FIFO ของฮาร์ดแวร์รับไปส่วนหนึ่งทันที จึงใส่ได้โดยไม่ต้องรอ) จากนั้นรอจนสายว่าง (<code>TRMT</code>, &ldquo;transmit shift register empty&rdquo;) เพื่อรายงานเวลาบนสาย: 64 &times; 10 บิต / 115200 &asymp; 5.6 ms</p>
 
 <p><b>7. loop()</b> ตัวอักษรจาก Serial Monitor ถูกส่งไปที่ <code>u3Putc()</code> (ยกเว้น <code>!</code> และ <code>#</code>) ส่วนไบต์จาก <code>u3Read()</code> ถูกส่งไปที่ <code>Serial.write()</code> โดยมี <code>u3 rx: </code> นำหน้าทุกบรรทัด</p>
 
@@ -1940,7 +1940,7 @@ extern "C" void __attribute__((interrupt, no_auto_psv)) _U3TXInterrupt(void)
   <li><span class="lv1">ง่าย</span> เปลี่ยน UART3 เป็น 9600 baud แล้วทดสอบความเร็วอีกครั้ง เวลาบนสายเปลี่ยนไปอย่างไร และเวลา CPU เปลี่ยนหรือไม่ คำใบ้: <code>U3_BAUD</code> ที่ส่วนบนของโค้ด และตั้งเทอร์มินัลที่ 2 เป็น 9600 ด้วย</li>
   <li><span class="lv1">ง่าย</span> ทำให้บัฟเฟอร์ RX เล็กมาก (<code>#define RXB 8</code>) แล้ววางข้อความยาว ๆ ลงในเทอร์มินัลที่ 2 สังเกตค่า <code>dropped=</code> ในผลของ <code>#</code> คำใบ้: ต้องเป็นกำลังของสองเสมอ</li>
   <li><span class="lv2">ปานกลาง</span> เพิ่มคำสั่ง <code>u</code> ที่แปลงตัวอักษรที่ได้รับเป็นตัวพิมพ์ใหญ่ก่อนพิมพ์ คำใบ้: ในลูป <code>while (u3Available() &gt; 0)</code> ของ <code>loop()</code> ให้ใช้ <code>toupper(c)</code></li>
-  <li><span class="lv2">ปานกลาง</span> วัดเวลาของ <code>u3Print()</code> สำหรับ 512 ไบต์ ทำไมจึงใช้เวลานานกว่า 256 ไบต์มากอย่างกะทันหัน คำใบ้: ดูบรรทัด <code>while (next == txTail)</code> ใน <code>u3Putc()</code></li>
+  <li><span class="lv2">ปานกลาง</span> วัดเวลาของ <code>u3Print()</code> สำหรับ 128 ไบต์ ทำไมจึงใช้เวลานานกว่า 64 ไบต์มากอย่างกะทันหัน คำใบ้: ดูบรรทัด <code>while (next == txTail)</code> ใน <code>u3Putc()</code></li>
   <li><span class="lv3">ท้าทาย</span> ย้าย UART3 ไปใช้ขาที่กำหนดหน้าที่ใหม่ได้อีกสองขา เช่น RB10/RB11 (J2-4/J2-5) คำใบ้: เปลี่ยน <code>U3_TX_PIN</code> / <code>U3_RX_PIN</code> เป็น D15/D16 แล้ว <code>pinToRP()</code> และ <code>ppsOut()</code> จะจัดการส่วนที่เหลือ</li>
 </ol>
 
@@ -1957,7 +1957,7 @@ extern "C" void __attribute__((interrupt, no_auto_psv)) _U3TXInterrupt(void)
 <h3>ทดสอบความเข้าใจ</h3>
 <details class="quiz"><summary>ทำไม TX ISR จึงปิดอินเทอร์รัปต์ของตัวเองเมื่อบัฟเฟอร์ว่าง</summary><p>เงื่อนไขของอินเทอร์รัปต์คือ &ldquo;FIFO มีที่ว่าง&rdquo; เมื่อไม่มีอะไรต้องส่ง FIFO จะมีที่ว่างเสมอ อินเทอร์รัปต์จึงเกิดซ้ำทันทีไม่สิ้นสุด และ CPU จะไม่ได้กลับไปที่ <code>loop()</code> อีกเลย</p></details>
 <details class="quiz"><summary>ทำไมบัฟเฟอร์วงแหวนของ RX จึงไม่ต้องใช้การล็อก (การปิดอินเทอร์รัปต์)</summary><p>มีเพียง ISR ที่เขียน <code>rxHead</code> และมีเพียง <code>loop()</code> ที่เขียน <code>rxTail</code> แต่ละฝ่ายเพียงอ่านดัชนีของอีกฝ่าย และการอ่านเขียนข้อมูล 16 บิตเป็นการทำงานคำสั่งเดียวบน CPU นี้ จึงไม่มีทางที่ตัวแปรเดียวกันจะถูกอัปเดตค้างไว้เพียงครึ่งเดียว</p></details>
-<details class="quiz"><summary>ไดรเวอร์แบบอินเทอร์รัปต์ &ldquo;ส่ง&rdquo; 256 ไบต์ในเวลาไม่กี่ไมโครวินาที ไบต์เหล่านั้นถูกส่งออกไปจริงแล้วหรือยังในตอนนั้น</summary><p>ยัง ข้อมูลเพียงถูกคัดลอกลงใน RAM บนสายยังต้องใช้เวลาประมาณ 22 ms ที่ 115200 baud ความแตกต่างคือ CPU ว่างทำงานอื่นได้ในระหว่างนั้น</p></details>
+<details class="quiz"><summary>ไดรเวอร์แบบอินเทอร์รัปต์ &ldquo;ส่ง&rdquo; 64 ไบต์ในเวลาไม่กี่ไมโครวินาที ไบต์เหล่านั้นถูกส่งออกไปจริงแล้วหรือยังในตอนนั้น</summary><p>ยัง ข้อมูลเพียงถูกคัดลอกลงใน RAM บนสายยังต้องใช้เวลาประมาณ 5.6 ms ที่ 115200 baud ความแตกต่างคือ CPU ว่างทำงานอื่นได้ในระหว่างนั้น</p></details>
 <details class="quiz"><summary>framing error กับ overrun ต่างกันอย่างไร</summary><p>Framing error: บิตหยุดเป็น 0 ซึ่งมักเกิดจากอัตราบอดผิดหรือสัญญาณรบกวน Overrun: ไบต์เข้ามาเร็วกว่าที่ถูกอ่านออกไป FIFO ของฮาร์ดแวร์เต็ม และไบต์ใหม่สูญหาย</p></details>
 
 <div class="note"><b>ทดสอบในตัวจำลองแล้ว:</b> TX, การทำบัฟเฟอร์ และ PPS ทำงานได้ ข้อความทักทายมาถึง UART3 ที่จำลองไว้ครบถ้วน แต่ตัวจำลองไม่เคยสร้างอินเทอร์รัปต์ TX ของ UART เลย ในตัวจำลองจึงเป็นกลไกสำรองแบบวนตรวจสถานะที่ส่งข้อมูล บนบอร์ด <code>#</code> ควรรายงาน <code>interrupt driven</code> และ <code>txPolled=0</code> หากไม่เป็นเช่นนั้น ต้องตรวจสอบการเข้ารหัสค่า UTXISEL อีกครั้ง</div>
@@ -2019,7 +2019,7 @@ ticks:   |  |  |  |  |  |                                 timer tick = bit/3 = 3
   <li>ถอดจัมเปอร์ออกแล้วพิมพ์: ไม่มีข้อมูลกลับมา และไม่มีข้อมูลขยะปรากฏด้วย <i>เหตุผล:</i> RA4 เปิดใช้ตัวต้านทานพูลอัป (pull-up) ภายในไว้ สาย RX ที่เปิดลอยจึงอ่านได้ HIGH = ว่าง และตัวรับไม่เห็นบิตเริ่มเลย</li>
   <li><b>การทดสอบที่ 2 &mdash; สะพาน (bridge):</b> ถอดจัมเปอร์ออก ต่อตัวแปลงตัวที่สอง: RX ของมัน &rarr; J2-18, TX ของมัน &rarr; J2-19, GND &rarr; GND เปิดเทอร์มินัลที่สองบนตัวแปลงนี้ที่ <b>9600</b> ข้อความที่พิมพ์ในหน้าต่างใดจะไปแสดงในอีกหน้าต่างหนึ่ง <i>เหตุผล:</i> <code>loop()</code> ส่งทุกอย่างจาก <code>Serial</code> ไปที่ <code>softSerialWrite()</code> และทุกอย่างจากตัวรับซอฟต์แวร์ไปที่ <code>Serial</code></li>
   <li>ตั้งเทอร์มินัลที่สองเป็น 4800 baud โดยตั้งใจ แล้วพิมพ์สองสามตัวอักษร: จะปรากฏ <code># framing errors: N</code> &mdash; ตัวรับตรวจพบว่าไม่มีบิตหยุด <i>เหตุผล:</i> ที่ 4800 แต่ละบิตยาวเป็นสองเท่าของที่ตัวรับคาดไว้ ตรงตำแหน่งที่ตัวรับมองหาบิตหยุดจึงมักพบค่า 0 รายงานจะแสดงทุก 5 วินาทีเมื่อค่าที่นับได้มากกว่า 0 และค่านี้เป็นผลรวมสะสม</li>
-  <li>ตั้งเทอร์มินัลที่ 2 กลับเป็น 9600 พิมพ์เร็ว ๆ ใน Serial Monitor แล้วสังเกตเทอร์มินัลที่ 2: ตัวอักษรมาถึงประมาณตัวละ 1 ms <i>เหตุผล:</i> <code>softSerialWrite()</code> รอจนเฟรม 10 บิตก่อนหน้า (1.04 ms) ถูกส่งออกไปครบ</li>
+  <li>ตั้งเทอร์มินัลที่ 2 กลับเป็น 9600 พิมพ์เร็ว ๆ ใน Serial Monitor แล้วสังเกตเทอร์มินัลที่ 2: ตัวอักษรมาถึงประมาณตัวละ 1 ms <i>เหตุผล:</i> <code>softSerialWrite()</code> รอจนเฟรมก่อนหน้า (10 บิตบวกเวลาบิตหยุดส่วนเกิน ประมาณ 1.07 ms) ถูกส่งออกไปครบ</li>
   <li>ไม่บังคับ: วัดด้วยสโคปหรือ logic analyser ที่ J2-18 แล้วส่ง <code>U</code> (0x55) <i>สังเกต:</i> คลื่นสี่เหลี่ยมที่สะอาดของบิตที่สลับกัน แต่ละบิตกว้าง 104 &micro;s ขนาบด้วยบิตเริ่ม (LOW) และบิตหยุด (HIGH)</li>
 </ol>
 
@@ -2061,11 +2061,11 @@ soft rx: test 123                    (after you type "test 123")</pre>
             ssTxBits--;
         }
     }</pre>
-<p>ทุก tick ที่ 3 จะเลื่อนบิตถัดไปออก: บิตต่ำสุดของ <code>ssTxFrame</code> ถูกส่งไปที่ขา แล้วเฟรมเลื่อนไปทางขวาหนึ่งบิต หลังครบ 10 บิต <code>ssTxBits</code> จะเป็น 0 และสายคงอยู่ที่ HIGH</p>
-<pre class="code">    ssTxFrame = (uint16_t)((uint16_t)c &lt;&lt; 1) | 0x200;   /* start 0, 8 data, stop 1 */
+<p>ทุก tick ที่ 3 จะเลื่อนบิตถัดไปออก: บิตต่ำสุดของ <code>ssTxFrame</code> ถูกส่งไปที่ขา แล้วเฟรมเลื่อนไปทางขวาหนึ่งบิต หลังครบ 11 บิต <code>ssTxBits</code> จะเป็น 0 และสายคงอยู่ที่ HIGH บิตที่ 11 คือบิต 1 ส่วนเกินต่อจากบิตหยุด เพราะ <code>ssTxBits</code> เป็น 0 ตอนที่บิตสุดท้าย<i>เริ่ม</i>ส่ง ถ้าไม่มีบิตนี้ บิตเริ่มของไบต์ถัดไปจะตามมาหลังบิตหยุดเริ่มเพียง 1/3 บิต และเมื่อส่งไบต์ติดกันข้อมูลจะเพี้ยน</p>
+<pre class="code">    ssTxFrame = (uint16_t)((uint16_t)c &lt;&lt; 1) | 0x600;   /* start 0, 8 data, stop 1, extra 1 */
     ssTxTick = 2;                        /* first bit goes out on the next tick */
-    ssTxBits = 10;</pre>
-<p><code>softSerialWrite()</code> สร้างเฟรม <code>(byte &lt;&lt; 1) | 0x200</code> = บิตเริ่ม 0, บิตข้อมูล 8 บิตส่ง LSB ก่อน, บิตหยุด 1 ฟังก์ชันนี้รอให้เฟรมก่อนหน้าเสร็จก่อน และกำหนดค่าตัวแปรทั้งสามขณะปิดอินเทอร์รัปต์ ISR จึงไม่เห็นเฟรมที่เขียนไปเพียงครึ่งเดียว</p>
+    ssTxBits = 11;</pre>
+<p><code>softSerialWrite()</code> สร้างเฟรม <code>(byte &lt;&lt; 1) | 0x600</code> = บิตเริ่ม 0, บิตข้อมูล 8 บิตส่ง LSB ก่อน, บิตหยุด 1 และบิต 1 ส่วนเกินที่ทำให้บิตหยุดยาวครบหนึ่งบิต ฟังก์ชันนี้รอให้เฟรมก่อนหน้าเสร็จก่อน และกำหนดค่าตัวแปรทั้งสามขณะปิดอินเทอร์รัปต์ ISR จึงไม่เห็นเฟรมที่เขียนไปเพียงครึ่งเดียว</p>
 
 <p><b>3. RX ใน ISR</b></p>
 <pre class="code">    bool level = (*ssRxPort &amp; ssRxMask) != 0;
@@ -2108,7 +2108,7 @@ soft rx: test 123                    (after you type "test 123")</pre>
   <li><span class="lv1">ง่าย</span> ย้าย UART ซอฟต์แวร์ไปใช้ขาอื่นสองขา เช่น D9/D10 คำใบ้: เปลี่ยน <code>SOFT_TX</code> และ <code>SOFT_RX</code> ส่วนที่เหลือจะเปลี่ยนตามผ่าน <code>g_pin_map</code></li>
   <li><span class="lv2">ปานกลาง</span> ทำให้ตัวรับพิมพ์จำนวน framing error ทันทีที่ค่าเปลี่ยน ไม่ใช่ทุก 5 วินาที คำใบ้: จำค่าล่าสุดไว้ในตัวแปร <code>static</code> ใน <code>loop()</code> เหมือนที่การทดลองที่ 15 ทำกับ <code>cmpEdges</code></li>
   <li><span class="lv2">ปานกลาง</span> เพิ่มฟังก์ชันช่วย <code>softSerialPrintNumber(long n)</code> แล้วส่งค่าของ <code>millis()</code> ทุกหนึ่งวินาทีผ่าน UART ซอฟต์แวร์ คำใบ้: ใช้ <code>ltoa()</code> แปลงลงในบัฟเฟอร์ขนาดเล็ก แล้วใช้ <code>softSerialPrint()</code></li>
-  <li><span class="lv3">ท้าทาย</span> เพิ่มพาริตีคู่ (even parity): ส่ง 11 บิต (บิตเริ่ม, ข้อมูล 8 บิต, พาริตี, บิตหยุด) และตรวจบิตพาริตีเมื่อรับ คำใบ้: <code>ssTxFrame</code> ขยายเป็น 11 บิต <code>ssTxBits = 11</code> และ state machine ของ RX ต้องมีสถานะเพิ่มอีกหนึ่งสถานะก่อนบิตหยุด ตั้งเทอร์มินัลที่ 2 เป็น 8E1</li>
+  <li><span class="lv3">ท้าทาย</span> เพิ่มพาริตีคู่ (even parity): ส่ง 12 บิต (บิตเริ่ม, ข้อมูล 8 บิต, พาริตี, บิตหยุด, บิต 1 ส่วนเกิน) และตรวจบิตพาริตีเมื่อรับ คำใบ้: <code>ssTxFrame</code> ขยายเป็น 12 บิต <code>ssTxBits = 12</code> และ state machine ของ RX ต้องมีสถานะเพิ่มอีกหนึ่งสถานะก่อนบิตหยุด ตั้งเทอร์มินัลที่ 2 เป็น 8E1</li>
 </ol>
 
 <h3>การแก้ปัญหา</h3>
@@ -2124,7 +2124,7 @@ soft rx: test 123                    (after you type "test 123")</pre>
 <h3>ทดสอบความเข้าใจ</h3>
 <details class="quiz"><summary>หนึ่งบิตที่ 9600 baud ยาวเท่าใด และหนึ่ง tick ของไทเมอร์ในการทดลองนี้ยาวเท่าใด</summary><p>หนึ่งบิต = 1/9600 s &asymp; 104 &micro;s ไทเมอร์ทำงานที่ 3 &times; baud = 28&nbsp;800 Hz ดังนั้นหนึ่ง tick &asymp; 34.7 &micro;s</p></details>
 <details class="quiz"><summary>ทำไมตัวรับจึงรอ 4 tick หลังเห็นบิตเริ่ม ไม่ใช่ 3 tick</summary><p>ขอบเริ่มถูกตรวจพบที่ใดที่หนึ่งใน tick แรกของบิตเริ่ม อีกหนึ่ง tick จะพาตัวรับไปใกล้กึ่งกลางของบิตเริ่ม และอีก 3 tick (หนึ่งบิต) จะพาไปถึงกึ่งกลางของบิตข้อมูล 0 รวม 1 + 3 = 4</p></details>
-<details class="quiz"><summary><code>(c &lt;&lt; 1) | 0x200</code> สร้างค่าอะไรเมื่อ c = 0x41</summary><p>0x41 &lt;&lt; 1 = 0x082; | 0x200 = 0x282 = เลขฐานสอง 10 1000 0010 อ่านจากบิต 0 ขึ้นไป: 0 (บิตเริ่ม), 1 0 0 0 0 0 1 0 (0x41 ส่ง LSB ก่อน), 1 (บิตหยุด)</p></details>
+<details class="quiz"><summary><code>(c &lt;&lt; 1) | 0x600</code> สร้างค่าอะไรเมื่อ c = 0x41</summary><p>0x41 &lt;&lt; 1 = 0x082; | 0x600 = 0x682 = เลขฐานสอง 110 1000 0010 อ่านจากบิต 0 ขึ้นไป: 0 (บิตเริ่ม), 1 0 0 0 0 0 1 0 (0x41 ส่ง LSB ก่อน), 1 (บิตหยุด), 1 (เวลาบิตหยุดส่วนเกิน)</p></details>
 <details class="quiz"><summary>ทำไม UART ฮาร์ดแวร์จึงมักดีกว่าวิธีนี้</summary><p>UART ฮาร์ดแวร์จัดการจังหวะเวลาของบิตด้วยวงจรในซิลิคอนและไม่ใช้เวลา CPU เลย ส่วนวิธีนี้ขัดจังหวะ CPU 28&nbsp;800 ครั้งต่อวินาที และทำงานผิดพลาดหากอินเทอร์รัปต์อื่นทำให้ล่าช้า</p></details>
 
 <div class="note">ใช้งานได้บน PORTA ซึ่งไม่มี Peripheral Pin Select &mdash; ใช้ GPIO ขาใดก็ได้ แต่ UART ฮาร์ดแวร์ (การทดลองที่ 21) ไม่ใช้เวลา CPU เลย ให้ใช้วิธีนี้เฉพาะเมื่อ UART ฮาร์ดแวร์ไม่พอใช้ SCCP3 คือ PWM ของ D7 ดังนั้นห้ามใช้ <code>analogWrite(7)</code> ในการทดลองนี้</div>

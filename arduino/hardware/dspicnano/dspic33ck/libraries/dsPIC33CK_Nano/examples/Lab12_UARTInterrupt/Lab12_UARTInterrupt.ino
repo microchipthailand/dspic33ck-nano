@@ -51,8 +51,8 @@ const uint8_t U3_TX_PIN = 21;     /* RC0 = RP48 */
 const uint8_t U3_RX_PIN = 22;     /* RC1 = RP49 */
 
 /* ---------------- ring buffers ---------------- */
-#define RXB 128                    /* power of two -> cheap modulo */
-#define TXB 256
+#define RXB 64                    /* power of two -> cheap modulo */
+#define TXB 64
 static volatile uint8_t  rxBuf[RXB], txBuf[TXB];
 static volatile uint16_t rxHead, rxTail, txHead, txTail;
 static volatile unsigned long rxCount, txCount, rxDropped, framingErr, overrunErr, txIsrCalls, rxIsrCalls;
@@ -158,7 +158,7 @@ void u3Service(void)
     }
 }
 
-/* queue one byte; waits only if the 256-byte software buffer is full */
+/* queue one byte; waits only if the 64-byte software buffer is full */
 void u3Putc(uint8_t c)
 {
     uint16_t next = (uint16_t)((txHead + 1) & (TXB - 1));
@@ -214,14 +214,14 @@ void speedTest(void)
     /* interrupt-driven: only the time to COPY into the buffer counts */
     while (!u3TxIdle()) u3Service();
     t0 = micros();
-    for (int k = 0; k < 4; k++) u3Print(line);   /* 256 B = fits in txBuf */
+    u3Print(line);                               /* 64 B = 63 fit in txBuf + the FIFO takes some at once */
     unsigned long tIrq = micros() - t0;
     unsigned long t1 = micros();
     while (!u3TxIdle()) u3Service();             /* how long the wire actually needs */
     unsigned long tWire = micros() - t1 + tIrq;
 
     Serial.print("# 1024 B blocking Serial : "); Serial.print(tBlock); Serial.println(" us of CPU time");
-    Serial.print("# 256 B  UART3 + IRQ     : "); Serial.print(tIrq);
+    Serial.print("# 64 B   UART3 + IRQ     : "); Serial.print(tIrq);
     Serial.print(" us of CPU time, "); Serial.print(tWire); Serial.println(" us on the wire");
     Serial.println("# with IRQs the CPU is free while the bytes go out");
 }

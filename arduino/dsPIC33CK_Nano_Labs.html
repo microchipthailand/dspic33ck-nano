@@ -1810,7 +1810,7 @@ void NanoTimer::setPeriod(unsigned long periodUs)
   <li><b>Loopback:</b> put a jumper from J2-14 to J2-20. Upload <b>Lab12_UARTInterrupt</b> and open the Serial Monitor at 115200. <i>Read:</i> the two title lines, then <code>u3 rx: Hello from UART3</code>. <i>Why:</i> <code>setup()</code> sends the greeting out of UART3 (RC0), the jumper brings it straight back to RC1, the RX interrupt stores it, and <code>loop()</code> prints it with the <code>u3 rx:</code> prefix.</li>
   <li>Type some text and press Enter. <i>Read:</i> <code>u3 rx: </code> followed by your text. <i>See:</i> the USER LED flashes briefly. <i>Why:</i> every character from the Serial Monitor that is not <code>!</code> or <code>#</code> goes out of UART3 with <code>u3Putc()</code>; the LED is switched on for each received byte and off again by the 200 ms timer in <code>loop()</code>.</li>
   <li>Pull the jumper out and type again. <i>Read:</i> nothing comes back. Put it back. <i>Why:</i> there is no internal loopback; the bytes really travel over the wire. RC1 has a pull-up, so the open line stays at idle (HIGH) and produces no garbage.</li>
-  <li>Send <code>!</code> for the speed test. <i>Read:</i> 16 lines of letters (the blocking test), the result lines, and then <code>u3 rx:</code> lines of letters (the interrupt test coming back through the jumper). Only about half of the 256 bytes come back: during the test nobody empties <code>rxBuf</code>, which holds 127 bytes, so the rest is counted as <code>dropped</code> (send <code>#</code> to see it). Blocking <code>Serial.print</code> of 1&nbsp;kB takes ~90&nbsp;ms of CPU time. Queuing 256&nbsp;B into the interrupt driver takes only microseconds, while the wire still needs ~22&nbsp;ms.</li>
+  <li>Send <code>!</code> for the speed test. <i>Read:</i> 16 lines of letters (the blocking test), the result lines, and then <code>u3 rx:</code> lines of letters (the interrupt test coming back through the jumper). 63 of the 64 bytes come back: during the test nobody empties <code>rxBuf</code>, which holds 63 bytes, so the last one is counted as <code>dropped</code> (send <code>#</code> to see it). Blocking <code>Serial.print</code> of 1&nbsp;kB takes ~90&nbsp;ms of CPU time. Queuing 64&nbsp;B into the interrupt driver takes only microseconds, while the wire still needs ~5.6&nbsp;ms.</li>
   <li>Send <code>#</code> for statistics: bytes, ISR calls, framing/overrun errors, and which TX path is in use. <i>Read:</i> on the board you should see <code># TX path: interrupt driven</code> and <code>txPolled=0</code>. <i>Why:</i> <code>txISR</code> counts TX interrupts; <code>txPolled</code> counts how often the safety net had to send by polling.</li>
   <li><b>Second terminal:</b> remove the jumper. Connect adapter 2: its RX &rarr; J2-14, its TX &rarr; J2-20, GND. Open it at 115200 baud. The two terminals now talk to each other through the board. <i>Read:</i> text typed in terminal 2 appears in the Serial Monitor after <code>u3 rx:</code>; text typed in the Serial Monitor appears in terminal 2.</li>
   <li>Set terminal 2 to a wrong baud rate (for example 57600) and type. Then send <code>#</code> in the Serial Monitor. <i>Read:</i> garbled characters, and the <code>framing=</code> count goes up. <i>Why:</i> at the wrong speed the receiver finds a 0 where the stop bit (1) should be: a framing error.</li>
@@ -1822,17 +1822,17 @@ u3 rx: Hello from UART3
 ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJ
 ...                                   (16 lines from the blocking test)
 # 1024 B blocking Serial : 89012 us of CPU time
-# 256 B  UART3 + IRQ     : 160 us of CPU time, 22300 us on the wire
+# 64 B   UART3 + IRQ     : 40 us of CPU time, 5600 us on the wire
 # with IRQs the CPU is free while the bytes go out
 u3 rx: ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJ
-...                                   (about 127 bytes come back; the rest is dropped)
+...                                   (63 bytes come back; the last one is dropped)
 # rx=37 tx=37 rxISR=5 txISR=4 dropped=0 framing=0 overrun=0 txPolled=0
 # TX path: interrupt driven</pre>
 <p>The <code>#</code> line shows a run without a <code>!</code> test (after one, <code>dropped</code> is no longer 0). It is what the board should report; in the simulator the TX interrupt never fires, so there it reports <code>POLLED fallback</code> (see the note at the end). Your counts depend on what you typed.</p>
 
 <h3>How the code works</h3>
-<div class="diagram">u3Putc() --&gt; txBuf[256] --(TX ISR: "FIFO has room")--&gt; U3TXREG FIFO --&gt; pin RC0
-pin RC1 --&gt; RX FIFO --(RX ISR: "&gt;= 1 byte")--&gt; rxBuf[128] --&gt; u3Read() in loop()
+<div class="diagram">u3Putc() --&gt; txBuf[64] --(TX ISR: "FIFO has room")--&gt; U3TXREG FIFO --&gt; pin RC0
+pin RC1 --&gt; RX FIFO --(RX ISR: "&gt;= 1 byte")--&gt; rxBuf[64] --&gt; u3Read() in loop()
                      \--(error ISR)--&gt; framingErr / overrunErr, clear OERR</div>
 
 <p><b>1. Setup: u3Begin().</b></p>
@@ -1901,9 +1901,9 @@ extern "C" void __attribute__((interrupt, no_auto_psv)) _U3TXInterrupt(void)
     unsigned long tBlock = micros() - t0;
     ...
     t0 = micros();
-    for (int k = 0; k &lt; 4; k++) u3Print(line);   /* 256 B = fits in txBuf */
+    u3Print(line);                               /* 64 B = 63 fit in txBuf + the FIFO takes some at once */
     unsigned long tIrq = micros() - t0;</pre>
-<p>The first loop measures how long <code>Serial.print()</code> holds the CPU for 16 &times; 64 = 1024 bytes. The second only measures the time to copy 256 bytes into <code>txBuf</code> (the buffer is 256 slots, so they fit without waiting). Then it waits until the line is idle (<code>TRMT</code>, &ldquo;transmit shift register empty&rdquo;) to report the wire time: 256 &times; 10 bits / 115200 &asymp; 22 ms.</p>
+<p>The first loop measures how long <code>Serial.print()</code> holds the CPU for 16 &times; 64 = 1024 bytes. The second only measures the time to copy 64 bytes into <code>txBuf</code> (the buffer holds 63 bytes and the hardware FIFO takes some at once, so they fit without waiting). Then it waits until the line is idle (<code>TRMT</code>, &ldquo;transmit shift register empty&rdquo;) to report the wire time: 64 &times; 10 bits / 115200 &asymp; 5.6 ms.</p>
 
 <p><b>7. loop().</b> Characters from the Serial Monitor go to <code>u3Putc()</code> (except <code>!</code> and <code>#</code>); bytes from <code>u3Read()</code> go to <code>Serial.write()</code>, with <code>u3 rx: </code> at the start of each line.</p>
 
@@ -1931,7 +1931,7 @@ extern "C" void __attribute__((interrupt, no_auto_psv)) _U3TXInterrupt(void)
   <li><span class="lv1">Easy</span> Change UART3 to 9600 baud and run the speed test again. How does the wire time change, and does the CPU time change? Hint: <code>U3_BAUD</code> at the top; set terminal 2 to 9600 too.</li>
   <li><span class="lv1">Easy</span> Make the RX buffer tiny (<code>#define RXB 8</code>), then paste a long line into terminal 2. Watch <code>dropped=</code> in <code>#</code>. Hint: keep it a power of two.</li>
   <li><span class="lv2">Medium</span> Add a command <code>u</code> that converts received letters to upper case before printing. Hint: in the <code>while (u3Available() &gt; 0)</code> loop of <code>loop()</code>, use <code>toupper(c)</code>.</li>
-  <li><span class="lv2">Medium</span> Measure the time of <code>u3Print()</code> for 512 bytes. Why does it suddenly take much longer than for 256? Hint: look at the <code>while (next == txTail)</code> line in <code>u3Putc()</code>.</li>
+  <li><span class="lv2">Medium</span> Measure the time of <code>u3Print()</code> for 128 bytes. Why does it suddenly take much longer than for 64? Hint: look at the <code>while (next == txTail)</code> line in <code>u3Putc()</code>.</li>
   <li><span class="lv3">Challenge</span> Move UART3 to two other remappable pins, for example RB10/RB11 (J2-4/J2-5). Hint: change <code>U3_TX_PIN</code> / <code>U3_RX_PIN</code> to D15/D16; <code>pinToRP()</code> and <code>ppsOut()</code> do the rest.</li>
 </ol>
 
@@ -1948,7 +1948,7 @@ extern "C" void __attribute__((interrupt, no_auto_psv)) _U3TXInterrupt(void)
 <h3>Check your understanding</h3>
 <details class="quiz"><summary>Why does the TX ISR switch its own interrupt off when the buffer is empty?</summary><p>The interrupt condition is &ldquo;FIFO has room&rdquo;. With nothing to send the FIFO always has room, so the interrupt would fire again immediately, forever, and the CPU would never get back to <code>loop()</code>.</p></details>
 <details class="quiz"><summary>Why is no lock (disabling interrupts) needed for the RX ring buffer?</summary><p>Only the ISR writes <code>rxHead</code> and only <code>loop()</code> writes <code>rxTail</code>. Each side only reads the other&rsquo;s index, and 16-bit reads and writes are single operations on this CPU, so they can never half-update the same variable.</p></details>
-<details class="quiz"><summary>The interrupt driver &ldquo;sends&rdquo; 256 bytes in microseconds. Are the bytes really out by then?</summary><p>No. They are only copied into RAM. The wire still needs about 22 ms at 115200 baud; the difference is that the CPU is free to do other work during that time.</p></details>
+<details class="quiz"><summary>The interrupt driver &ldquo;sends&rdquo; 64 bytes in microseconds. Are the bytes really out by then?</summary><p>No. They are only copied into RAM. The wire still needs about 5.6 ms at 115200 baud; the difference is that the CPU is free to do other work during that time.</p></details>
 <details class="quiz"><summary>What is the difference between a framing error and an overrun?</summary><p>Framing error: the stop bit was 0, usually a wrong baud rate or noise. Overrun: bytes arrived faster than they were read, the hardware FIFO filled, and new bytes were lost.</p></details>
 
 <div class="note"><b>Simulator-tested:</b> TX, buffering and PPS work. The full greeting arrives on the simulated UART3. But the simulator never raises the UART TX interrupt, so there the polled fallback sends it. On the board, <code>#</code> should report <code>interrupt driven</code> and <code>txPolled=0</code>. If it doesn&rsquo;t, the UTXISEL encoding needs another look.</div>
@@ -2009,7 +2009,7 @@ ticks:   |  |  |  |  |  |                                 timer tick = bit/3 = 3
   <li>Remove the jumper and type: nothing comes back, and no garbage appears either. <i>Why:</i> RA4 has the internal pull-up switched on, so an open RX line reads HIGH = idle, and the receiver never sees a start bit.</li>
   <li><b>Test 2 &mdash; bridge:</b> remove the jumper. Second adapter: its RX &rarr; J2-18, its TX &rarr; J2-19, GND &rarr; GND. Open a second terminal on it at <b>9600</b>. Text typed in either window appears in the other. <i>Why:</i> <code>loop()</code> passes everything from <code>Serial</code> to <code>softSerialWrite()</code> and everything from the software receiver to <code>Serial</code>.</li>
   <li>Set the second terminal to 4800 baud on purpose and type a few characters: <code># framing errors: N</code> appears &mdash; the receiver detects a missing stop bit. <i>Why:</i> at 4800 every bit lasts twice as long as the receiver expects, so where it looks for the stop bit it often finds a 0. The report comes every 5 seconds once the count is above 0, and the count is a running total.</li>
-  <li>Set terminal 2 back to 9600. Type quickly in the Serial Monitor and watch terminal 2: characters arrive at about 1 ms each. <i>Why:</i> <code>softSerialWrite()</code> waits until the previous 10-bit frame (1.04 ms) is completely out.</li>
+  <li>Set terminal 2 back to 9600. Type quickly in the Serial Monitor and watch terminal 2: characters arrive at about 1 ms each. <i>Why:</i> <code>softSerialWrite()</code> waits until the previous frame (10 bits plus the extra stop time, about 1.07 ms) is completely out.</li>
   <li>Optional, with a scope or logic analyser on J2-18: send <code>U</code> (0x55). <i>See:</i> a clean square wave of alternating bits, each 104 &micro;s wide, framed by the start (LOW) and stop (HIGH) bits.</li>
 </ol>
 
@@ -2051,11 +2051,11 @@ soft rx: test 123                    (after you type "test 123")</pre>
             ssTxBits--;
         }
     }</pre>
-<p>Every 3rd tick shifts out the next bit: the lowest bit of <code>ssTxFrame</code> goes to the pin, then the frame shifts right by one. After 10 bits <code>ssTxBits</code> is 0 and the line stays HIGH.</p>
-<pre class="code">    ssTxFrame = (uint16_t)((uint16_t)c &lt;&lt; 1) | 0x200;   /* start 0, 8 data, stop 1 */
+<p>Every 3rd tick shifts out the next bit: the lowest bit of <code>ssTxFrame</code> goes to the pin, then the frame shifts right by one. After 11 bits <code>ssTxBits</code> is 0 and the line stays HIGH. The 11th bit is an extra 1 after the stop bit: <code>ssTxBits</code> reaches 0 when the last bit <i>starts</i>, so without it the next start bit would follow only 1/3 bit after the stop bit began, and bytes sent back to back would arrive garbled.</p>
+<pre class="code">    ssTxFrame = (uint16_t)((uint16_t)c &lt;&lt; 1) | 0x600;   /* start 0, 8 data, stop 1, extra 1 */
     ssTxTick = 2;                        /* first bit goes out on the next tick */
-    ssTxBits = 10;</pre>
-<p><code>softSerialWrite()</code> builds the frame <code>(byte &lt;&lt; 1) | 0x200</code> = start 0, 8 data bits LSB first, stop 1. It first waits until the previous frame is finished, and it sets the three variables with interrupts off, so the ISR never sees a half-written frame.</p>
+    ssTxBits = 11;</pre>
+<p><code>softSerialWrite()</code> builds the frame <code>(byte &lt;&lt; 1) | 0x600</code> = start 0, 8 data bits LSB first, stop 1, plus one extra 1 that keeps the stop bit a full bit long. It first waits until the previous frame is finished, and it sets the three variables with interrupts off, so the ISR never sees a half-written frame.</p>
 
 <p><b>3. RX in the ISR.</b></p>
 <pre class="code">    bool level = (*ssRxPort &amp; ssRxMask) != 0;
@@ -2098,7 +2098,7 @@ soft rx: test 123                    (after you type "test 123")</pre>
   <li><span class="lv1">Easy</span> Move the software UART to two other pins, for example D9/D10. Hint: change <code>SOFT_TX</code> and <code>SOFT_RX</code>; everything else follows through <code>g_pin_map</code>.</li>
   <li><span class="lv2">Medium</span> Make the receiver print the framing-error count immediately when it changes, not every 5 seconds. Hint: remember the last value in a <code>static</code> variable in <code>loop()</code>, like Lab 15 does with <code>cmpEdges</code>.</li>
   <li><span class="lv2">Medium</span> Add a <code>softSerialPrintNumber(long n)</code> helper and send the value of <code>millis()</code> once a second over the software UART. Hint: use <code>ltoa()</code> into a small buffer, then <code>softSerialPrint()</code>.</li>
-  <li><span class="lv3">Challenge</span> Add even parity: send 11 bits (start, 8 data, parity, stop) and check the parity bit on receive. Hint: <code>ssTxFrame</code> grows to 11 bits, <code>ssTxBits = 11</code>, and the RX state machine needs one more state before the stop bit. Set terminal 2 to 8E1.</li>
+  <li><span class="lv3">Challenge</span> Add even parity: send 12 bits (start, 8 data, parity, stop, extra 1) and check the parity bit on receive. Hint: <code>ssTxFrame</code> grows to 12 bits, <code>ssTxBits = 12</code>, and the RX state machine needs one more state before the stop bit. Set terminal 2 to 8E1.</li>
 </ol>
 
 <h3>Troubleshooting</h3>
@@ -2114,7 +2114,7 @@ soft rx: test 123                    (after you type "test 123")</pre>
 <h3>Check your understanding</h3>
 <details class="quiz"><summary>How long is one bit at 9600 baud, and how long is one tick of this lab&rsquo;s timer?</summary><p>One bit = 1/9600 s &asymp; 104 &micro;s. The timer runs at 3 &times; baud = 28&nbsp;800 Hz, so one tick &asymp; 34.7 &micro;s.</p></details>
 <details class="quiz"><summary>Why does the receiver wait 4 ticks after seeing the start bit, and not 3?</summary><p>The start edge is noticed somewhere in the first tick of the start bit. One more tick brings the receiver near the middle of the start bit, and 3 ticks (one bit) more bring it to the middle of data bit 0. 1 + 3 = 4.</p></details>
-<details class="quiz"><summary>What does <code>(c &lt;&lt; 1) | 0x200</code> build for c = 0x41?</summary><p>0x41 &lt;&lt; 1 = 0x082; | 0x200 = 0x282 = binary 10 1000 0010. Read from bit 0 up: 0 (start), 1 0 0 0 0 0 1 0 (0x41 LSB first), 1 (stop).</p></details>
+<details class="quiz"><summary>What does <code>(c &lt;&lt; 1) | 0x600</code> build for c = 0x41?</summary><p>0x41 &lt;&lt; 1 = 0x082; | 0x600 = 0x682 = binary 110 1000 0010. Read from bit 0 up: 0 (start), 1 0 0 0 0 0 1 0 (0x41 LSB first), 1 (stop), 1 (extra stop time).</p></details>
 <details class="quiz"><summary>Why is a hardware UART usually better than this?</summary><p>A hardware UART runs the bit timing in silicon and costs no CPU time; this one interrupts the CPU 28&nbsp;800 times a second and fails if other interrupts delay it.</p></details>
 
 <div class="note">Works on PORTA, which has no Peripheral Pin Select &mdash; any GPIO will do. But a hardware UART (Lab 21) costs no CPU; use this only when you run out. SCCP3 is D7&rsquo;s PWM, so no <code>analogWrite(7)</code> in this lab.</div>
